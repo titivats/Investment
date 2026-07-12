@@ -7,7 +7,6 @@ from pathlib import Path
 from PySide6.QtCore import QPointF, QSize, Qt
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
-    QComboBox,
     QFileDialog,
     QFrame,
     QGridLayout,
@@ -39,6 +38,7 @@ from investment_plot.ui.canvas import LayoutScene, LayoutView
 from investment_plot.ui.machine_list import MachineListWidget
 from investment_plot.ui.master_data_panel import MachineMasterPanel
 from investment_plot.ui.styles import STYLESHEET
+from investment_plot.ui.widgets import DropdownComboBox
 from investment_plot.ui.workspace_panel import WorkspacePanel
 
 
@@ -56,7 +56,7 @@ class MainWindow(QMainWindow):
         self.selected_line_name: str | None = None
         self.recipe_name_input = QLineEdit()
         self.recipe_name_input.setPlaceholderText("Recipe name for this layout")
-        self.recipe_selector = QComboBox()
+        self.recipe_selector = DropdownComboBox()
         self.master_panel = MachineMasterPanel()
         self.master_panel.add_requested.connect(self.add_machine)
         self.master_panel.browse_requested.connect(self.browse_image)
@@ -68,36 +68,37 @@ class MainWindow(QMainWindow):
             self.style().standardIcon(QStyle.StandardPixmap.SP_DialogSaveButton)
         )
         save_recipe_button.setIconSize(QSize(15, 15))
-        save_recipe_button.setFixedWidth(132)
+        save_recipe_button.setFixedWidth(138)
+        save_recipe_button.setToolTip("Save the current production layout")
         self.load_recipe_button = QPushButton("Load Recipe")
         self.load_recipe_button.clicked.connect(self.load_recipe)
         self.load_recipe_button.setIcon(
             self.style().standardIcon(QStyle.StandardPixmap.SP_DialogOpenButton)
         )
         self.load_recipe_button.setIconSize(QSize(15, 15))
-        self.load_recipe_button.setFixedWidth(132)
+        self.load_recipe_button.setFixedWidth(138)
+        self.load_recipe_button.setToolTip("Load the selected saved layout")
         self.load_recipe_button.setEnabled(False)
 
-        recipe_panel = QFrame()
-        recipe_panel.setObjectName("panel")
-        recipe_panel.setMinimumHeight(82)
-        recipe_panel.setMaximumHeight(90)
-        recipe_layout = QHBoxLayout(recipe_panel)
-        recipe_layout.setContentsMargins(18, 10, 18, 12)
-        recipe_layout.setSpacing(16)
+        self.recipe_panel = QFrame()
+        self.recipe_panel.setObjectName("recipePanel")
+        self.recipe_panel.setFixedHeight(82)
+        recipe_layout = QHBoxLayout(self.recipe_panel)
+        recipe_layout.setContentsMargins(18, 9, 18, 10)
+        recipe_layout.setSpacing(14)
         recipe_title = QLabel("Recipe Workflow")
         recipe_title.setObjectName("sectionTitle")
-        recipe_title.setMinimumWidth(142)
+        recipe_title.setFixedWidth(156)
         recipe_layout.addWidget(recipe_title)
         recipe_divider = QFrame()
         recipe_divider.setObjectName("verticalDivider")
-        recipe_divider.setFixedWidth(1)
+        recipe_divider.setFixedSize(1, 50)
         recipe_layout.addWidget(recipe_divider)
 
         recipe_grid = QGridLayout()
         recipe_grid.setContentsMargins(0, 0, 0, 0)
-        recipe_grid.setHorizontalSpacing(10)
-        recipe_grid.setVerticalSpacing(4)
+        recipe_grid.setHorizontalSpacing(12)
+        recipe_grid.setVerticalSpacing(3)
         recipe_grid.setColumnStretch(0, 1)
         recipe_grid.setColumnStretch(2, 1)
         recipe_name_label = QLabel("Recipe Name")
@@ -113,11 +114,12 @@ class MainWindow(QMainWindow):
         recipe_layout.addLayout(recipe_grid, 1)
 
         self.machine_list = MachineListWidget()
-        self.machine_list.setIconSize(QSize(44, 44))
-        self.machine_list.setMinimumWidth(270)
+        self.machine_list.setIconSize(QSize(46, 46))
+        self.machine_list.setMinimumWidth(272)
+        self.machine_list.setUniformItemSizes(True)
         self.machine_list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.machine_list.setTextElideMode(Qt.ElideRight)
-        self.area_filter = QComboBox()
+        self.area_filter = DropdownComboBox()
         self.area_filter.addItem("All Areas")
         self.area_filter.addItems(MACHINE_AREAS)
         self.area_filter.currentTextChanged.connect(self.refresh_machine_list)
@@ -167,12 +169,13 @@ class MainWindow(QMainWindow):
         splitter = QSplitter()
         splitter.setObjectName("contentSplitter")
         splitter.setChildrenCollapsible(False)
-        splitter.setHandleWidth(10)
+        splitter.setHandleWidth(8)
         list_panel = QFrame()
         list_panel.setObjectName("sidePanel")
-        list_panel.setMinimumWidth(286)
+        list_panel.setMinimumWidth(296)
+        list_panel.setMaximumWidth(360)
         list_layout = QVBoxLayout(list_panel)
-        list_layout.setContentsMargins(14, 12, 14, 14)
+        list_layout.setContentsMargins(16, 13, 16, 15)
         list_layout.setSpacing(10)
         library_header = QHBoxLayout()
         library_header.setContentsMargins(0, 0, 0, 0)
@@ -190,16 +193,16 @@ class MainWindow(QMainWindow):
         list_layout.addWidget(self.area_filter)
         machine_actions = QHBoxLayout()
         machine_actions.setSpacing(8)
-        machine_actions.addWidget(self.edit_button)
-        machine_actions.addWidget(self.update_button)
-        machine_actions.addWidget(self.cancel_button)
+        machine_actions.addWidget(self.edit_button, 1)
+        machine_actions.addWidget(self.update_button, 1)
+        machine_actions.addWidget(self.cancel_button, 1)
         list_layout.addLayout(machine_actions)
         list_layout.addWidget(self.machine_list)
         splitter.addWidget(list_panel)
         splitter.addWidget(self.workspace)
         splitter.setStretchFactor(0, 0)
         splitter.setStretchFactor(1, 1)
-        splitter.setSizes([320, 1280])
+        splitter.setSizes([320, 1180])
 
         root = QWidget()
         root.setObjectName("appRoot")
@@ -208,9 +211,9 @@ class MainWindow(QMainWindow):
         root_layout.setSpacing(10)
         header = QFrame()
         header.setObjectName("appHeader")
-        header.setFixedHeight(70)
+        header.setFixedHeight(66)
         header_layout = QHBoxLayout(header)
-        header_layout.setContentsMargins(20, 10, 18, 10)
+        header_layout.setContentsMargins(20, 8, 18, 8)
         title_block = QVBoxLayout()
         title_block.setSpacing(1)
         app_title = QLabel("Investment Plot")
@@ -221,11 +224,11 @@ class MainWindow(QMainWindow):
         title_block.addWidget(app_subtitle)
         header_layout.addLayout(title_block)
         header_layout.addStretch()
-        header_status = QLabel("LOCAL DATABASE  |  RECIPE WORKFLOW")
+        header_status = QLabel("SQLite Database  |  Local Workspace")
         header_status.setObjectName("headerStatus")
         header_layout.addWidget(header_status)
         root_layout.addWidget(header)
-        root_layout.addWidget(recipe_panel)
+        root_layout.addWidget(self.recipe_panel)
         root_layout.addWidget(self.master_panel)
         root_layout.addWidget(splitter, 1)
         self.setCentralWidget(root)
@@ -307,6 +310,7 @@ class MainWindow(QMainWindow):
             return
         self.selected_line_name = name
         self.editing_line_name = None
+        self.scene.set_selected_line(name)
         self.workspace.set_line_state(can_edit=True, can_remove=True)
         line_header = self.scene.line_header_rect(name)
         if line_header is not None:
@@ -332,6 +336,7 @@ class MainWindow(QMainWindow):
     def cancel_line_edit(self) -> None:
         self.editing_line_name = None
         self.selected_line_name = None
+        self.scene.set_selected_line(None)
         self.workspace.set_line_name(self.scene.active_line_name)
         self.workspace.set_line_state()
 
@@ -434,6 +439,7 @@ class MainWindow(QMainWindow):
         self.workspace.set_line_name(active_line)
         self.scene.set_active_line_name(active_line)
         self.selected_line_name = active_line if items else None
+        self.scene.set_selected_line(active_line if items else None)
         self.editing_line_name = None
         self.workspace.set_line_state(can_edit=bool(items), can_remove=bool(items))
         self.setWindowTitle(f"Investment Plot - {name}")

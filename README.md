@@ -9,8 +9,8 @@ machines by production line, and exporting layouts to Excel or PowerPoint.
 - Basic, Procurement, and Logistics tabs in a fixed-height master-data panel.
 - Drag-and-drop production layouts with multiple scrollable line lanes.
 - Named recipes for saving and restoring machine placement.
-- Styled Excel export using `example_template/MC_List_Leo_Rev01.xlsx`.
-- PowerPoint layout export with machine images and placement details.
+- Styled Excel export with production-line sections stacked in one worksheet.
+- PowerPoint export with separate, paginated slides and item numbering per line.
 
 ## Project Structure
 

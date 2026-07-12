@@ -3,9 +3,8 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
-from PySide6.QtCore import QSize, Signal
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import (
-    QComboBox,
     QFrame,
     QGridLayout,
     QHBoxLayout,
@@ -21,6 +20,7 @@ from PySide6.QtWidgets import (
 
 from investment_plot.config import MACHINE_AREAS
 from investment_plot.models import Machine
+from investment_plot.ui.widgets import DropdownComboBox
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,10 +59,9 @@ class MachineMasterPanel(QFrame):
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("panel")
-        self.setMinimumHeight(184)
-        self.setMaximumHeight(196)
+        self.setFixedHeight(188)
 
-        self.area_input = QComboBox()
+        self.area_input = DropdownComboBox()
         self.area_input.addItems(MACHINE_AREAS)
         self.capex_input = QLineEdit("FY27-2125-CB-XX")
         self.capex_input.setPlaceholderText("CAPEX reference")
@@ -93,7 +92,7 @@ class MachineMasterPanel(QFrame):
         self.etd_input.setPlaceholderText("YYYY-MM-DD")
         self.eta_input = QLineEdit()
         self.eta_input.setPlaceholderText("YYYY-MM-DD")
-        self.shipment_mode_input = QComboBox()
+        self.shipment_mode_input = DropdownComboBox()
         self.shipment_mode_input.addItem("Select shipment mode", "")
         for mode in ("Sea", "Air", "Land", "Courier", "Hand Carry"):
             self.shipment_mode_input.addItem(mode, mode)
@@ -136,22 +135,25 @@ class MachineMasterPanel(QFrame):
         add_button.setObjectName("primaryButton")
         add_button.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_DialogApplyButton))
         add_button.setIconSize(QSize(15, 15))
-        add_button.setFixedWidth(148)
+        add_button.setFixedWidth(154)
+        add_button.setToolTip("Add this machine to the library")
         add_button.clicked.connect(self.add_requested.emit)
 
         header = QHBoxLayout()
         header.setContentsMargins(0, 0, 0, 0)
+        header.setSpacing(0)
         title = QLabel("Machine Master Data")
         title.setObjectName("sectionTitle")
+        title.setFixedWidth(156)
         header.addWidget(title)
-        header.addSpacing(18)
+        header.addSpacing(14)
         header.addWidget(self.tabs)
         header.addStretch()
         header.addWidget(add_button)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(18, 12, 18, 14)
-        layout.setSpacing(9)
+        layout.setContentsMargins(18, 10, 18, 12)
+        layout.setSpacing(8)
         layout.addLayout(header)
         layout.addWidget(self.stack, 1)
 
@@ -161,12 +163,13 @@ class MachineMasterPanel(QFrame):
             self.style().standardIcon(QStyle.StandardPixmap.SP_DialogOpenButton)
         )
         browse_button.setIconSize(QSize(15, 15))
-        browse_button.setFixedWidth(126)
+        browse_button.setFixedWidth(136)
+        browse_button.setToolTip("Choose a JPEG or PNG machine image")
         browse_button.clicked.connect(self.browse_requested.emit)
 
         image_picker = QHBoxLayout()
         image_picker.setContentsMargins(0, 0, 0, 0)
-        image_picker.setSpacing(8)
+        image_picker.setSpacing(10)
         image_picker.addWidget(self.image_path_input, 1)
         image_picker.addWidget(browse_button)
 
@@ -210,7 +213,8 @@ class MachineMasterPanel(QFrame):
         grid = QGridLayout()
         grid.setContentsMargins(0, 0, 0, 0)
         grid.setHorizontalSpacing(16)
-        grid.setVerticalSpacing(6)
+        grid.setVerticalSpacing(4)
+        grid.setAlignment(Qt.AlignmentFlag.AlignTop)
         for column in range(3):
             grid.setColumnStretch(column, 1)
         return grid

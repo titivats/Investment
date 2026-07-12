@@ -2,8 +2,17 @@ from __future__ import annotations
 
 from typing import Callable
 
-from PySide6.QtCore import QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QBrush, QColor, QDragEnterEvent, QDropEvent, QFont, QPainter, QPen
+from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
+from PySide6.QtGui import (
+    QBrush,
+    QColor,
+    QDragEnterEvent,
+    QDropEvent,
+    QFont,
+    QPainter,
+    QPen,
+    QShowEvent,
+)
 from PySide6.QtWidgets import (
     QGraphicsDropShadowEffect,
     QGraphicsItem,
@@ -59,7 +68,7 @@ class LayoutCardItem(QGraphicsRectItem):
     ) -> None:
         painter.drawPixmap(0, 0, self.card_pixmap)
         if option and option.state & QStyle.State_Selected:
-            painter.setPen(QPen(Qt.red, 4))
+            painter.setPen(QPen(QColor("#d14a42"), 3))
             painter.drawRect(2, 2, CARD_WIDTH - 4, CARD_HEIGHT - 4)
 
     def mouseReleaseEvent(self, event) -> None:  # type: ignore[no-untyped-def]
@@ -78,6 +87,7 @@ class LayoutScene(QGraphicsScene):
         self.setSceneRect(0, 0, 2400, 380)
         self._line_order: list[str] = ["Line 1"]
         self.active_line_name = "Line 1"
+        self.selected_line_name: str | None = None
 
     def _update_scene_rect(self) -> None:
         line_count = len(self._line_order) or (1 if self.active_line_name else 0)
@@ -115,8 +125,15 @@ class LayoutScene(QGraphicsScene):
     def select_line(self, name: str) -> None:
         if name in self._line_order or name == self.active_line_name:
             self.active_line_name = name
+            self.selected_line_name = name
             self.line_selected.emit(name)
             self.update()
+
+    def set_selected_line(self, name: str | None) -> None:
+        valid_names = set(self._line_order)
+        valid_names.add(self.active_line_name)
+        self.selected_line_name = name if name in valid_names else None
+        self.update()
 
     def rename_line(self, old_name: str, new_name: str) -> None:
         new_name = new_name.strip()
@@ -126,6 +143,8 @@ class LayoutScene(QGraphicsScene):
         if new_name in self._line_order:
             raise ValueError("Line name already exists")
         self._line_order = [new_name if name == old_name else name for name in self._line_order]
+        if self.selected_line_name == old_name:
+            self.selected_line_name = new_name
         for item in self.card_items():
             if item.line_name == old_name:
                 item.line_name = new_name
@@ -138,27 +157,44 @@ class LayoutScene(QGraphicsScene):
             if item.line_name == name:
                 self.removeItem(item)
         self._line_order = [line for line in self._line_order if line != name]
+        if self.selected_line_name == name:
+            self.selected_line_name = None
         if self.active_line_name == name:
             self.active_line_name = self._line_order[0] if self._line_order else ""
         self._update_scene_rect()
         self.snap_and_reindex()
 
     def drawBackground(self, painter: QPainter, rect) -> None:  # type: ignore[no-untyped-def]
-        painter.fillRect(rect, QColor("#edf2f6"))
+        painter.fillRect(rect, QColor("#eef3f7"))
         line_names = list(self._line_order)
         if self.active_line_name not in line_names:
             line_names.append(self.active_line_name)
         for index, line_name in enumerate(line_names):
             top = LINE_TOP + index * LINE_PITCH
             lane_rect = QRectF(12, top, 2376, CARD_HEIGHT + 42)
-            painter.setBrush(QBrush(QColor("#ffffff" if index % 2 == 0 else "#f8fafc")))
-            painter.setPen(QPen(QColor("#9fb8d0"), 1))
+            active = line_name == self.active_line_name
+            selected = line_name == self.selected_line_name
+            lane_fill = "#ffffff" if index % 2 == 0 else "#fafbfd"
+            painter.setBrush(QBrush(QColor(lane_fill)))
+            if selected:
+                lane_border = "#d14a42"
+            else:
+                lane_border = "#6e9bd0" if active else "#c5d3df"
+            painter.setPen(QPen(QColor(lane_border), 2 if active or selected else 1))
             painter.drawRoundedRect(lane_rect, 6, 6)
             label_rect = QRectF(22, top + 5, 190, 24)
-            painter.setBrush(QBrush(QColor("#e4efff")))
-            painter.setPen(QPen(QColor("#9bbce4"), 1))
+            if selected:
+                label_fill = "#fff0ee"
+                label_border = "#d14a42"
+                label_text = "#8f302b"
+            else:
+                label_fill = "#e5effb" if active else "#f0f4f8"
+                label_border = "#8db0d6" if active else "#c7d4df"
+                label_text = "#153d6b" if active else "#536a7e"
+            painter.setBrush(QBrush(QColor(label_fill)))
+            painter.setPen(QPen(QColor(label_border), 1))
             painter.drawRoundedRect(label_rect, 4, 4)
-            painter.setPen(QPen(QColor("#123b6d"), 1))
+            painter.setPen(QPen(QColor(label_text), 1))
             painter.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
             painter.drawText(
                 label_rect.adjusted(10, 0, -8, 0),
@@ -270,6 +306,18 @@ class LayoutView(QGraphicsView):
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOn)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         self.setObjectName("layoutView")
+        self._initial_scroll_positioned = False
+
+    def showEvent(self, event: QShowEvent) -> None:
+        super().showEvent(event)
+        if self._initial_scroll_positioned:
+            return
+        self._initial_scroll_positioned = True
+        QTimer.singleShot(0, self._scroll_to_origin)
+
+    def _scroll_to_origin(self) -> None:
+        self.horizontalScrollBar().setValue(self.horizontalScrollBar().minimum())
+        self.verticalScrollBar().setValue(self.verticalScrollBar().minimum())
 
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
         if event.mimeData().hasFormat(MACHINE_MIME):

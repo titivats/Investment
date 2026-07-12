@@ -25,93 +25,98 @@ class WorkspacePanel(QFrame):
     export_powerpoint_requested = Signal()
     export_excel_requested = Signal()
 
+    COMPACT_WIDTH = 1080
+
     def __init__(self, layout_view: LayoutView) -> None:
         super().__init__()
         self.setObjectName("workspacePanel")
         self.layout_view = layout_view
         self._compact: bool | None = None
 
+        self.title = QLabel("Production Layout")
+        self.title.setObjectName("sectionTitle")
+        self.title.setFixedWidth(144)
+
         self.line_name_input = QLineEdit("Line 1")
-        self.line_name_input.setPlaceholderText("Line name for dragged machines")
-        self.line_label = QLabel("Line Name")
-        self.line_label.setObjectName("fieldLabel")
-        self.line_label.setFixedWidth(70)
+        self.line_name_input.setObjectName("lineNameInput")
+        self.line_name_input.setPlaceholderText("Production line name")
+        self.line_name_input.setToolTip("Name of the active production line")
 
         self.update_line_button = self._button(
-            "Update Line",
+            "Apply Line",
             QStyle.StandardPixmap.SP_DialogApplyButton,
             self.update_line_requested,
-            width=118,
+            width=104,
             object_name="primaryButton",
+            tooltip="Apply this name or create a new production line",
         )
         self.edit_line_button = self._button(
-            "Edit Line",
+            "Rename",
             None,
             self.edit_line_requested,
-            width=94,
-        )
-        self.remove_line_button = self._button(
-            "Remove Line",
-            QStyle.StandardPixmap.SP_TrashIcon,
-            self.remove_line_requested,
-            width=118,
-            object_name="dangerButton",
+            width=74,
+            tooltip="Rename the selected production line",
         )
         self.cancel_line_button = self._button(
-            "Cancel Line",
+            "",
             QStyle.StandardPixmap.SP_DialogCancelButton,
             self.cancel_line_requested,
-            width=112,
+            width=36,
+            object_name="iconButton",
+            tooltip="Cancel line editing",
         )
+        self.cancel_line_button.setProperty("iconOnly", True)
+        self.remove_line_button = self._button(
+            "",
+            QStyle.StandardPixmap.SP_TrashIcon,
+            self.remove_line_requested,
+            width=36,
+            object_name="dangerButton",
+            tooltip="Delete the selected production line",
+        )
+        self.remove_line_button.setProperty("iconOnly", True)
 
         self.remove_selected_button = QToolButton()
-        self.remove_selected_button.setText("Remove Selected")
+        self.remove_selected_button.setText("Remove M/C")
         self.remove_selected_button.setObjectName("dangerButton")
         self.remove_selected_button.setIcon(
-            self.style().standardIcon(QStyle.StandardPixmap.SP_TrashIcon)
+            self.style().standardIcon(QStyle.StandardPixmap.SP_DialogCloseButton)
         )
-        self.remove_selected_button.setIconSize(QSize(15, 15))
+        self.remove_selected_button.setIconSize(QSize(14, 14))
         self.remove_selected_button.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
-        self.remove_selected_button.setFixedWidth(144)
-        self.remove_selected_button.setToolTip("Remove selected machine from layout")
+        self.remove_selected_button.setFixedWidth(124)
+        self.remove_selected_button.setToolTip("Remove selected machine from the layout")
         self.remove_selected_button.clicked.connect(self.remove_selected_requested.emit)
 
         self.export_powerpoint_button = self._button(
-            "Export PowerPoint",
+            "PowerPoint",
             QStyle.StandardPixmap.SP_DialogSaveButton,
             self.export_powerpoint_requested,
-            width=154,
+            width=122,
             object_name="powerPointButton",
             tooltip="Export layout to PowerPoint",
         )
         self.export_excel_button = self._button(
-            "Export Excel",
+            "Excel",
             QStyle.StandardPixmap.SP_DialogSaveButton,
             self.export_excel_requested,
-            width=122,
+            width=88,
             object_name="excelButton",
             tooltip="Export machine list to Excel",
         )
-        self.set_line_state()
-        self.set_layout_available(False)
-        self.set_selection_available(False)
 
         toolbar = QHBoxLayout()
         toolbar.setContentsMargins(0, 0, 0, 0)
         toolbar.setSpacing(8)
-        title = QLabel("Production Layout")
-        title.setObjectName("sectionTitle")
-        toolbar.addWidget(title)
+        toolbar.setAlignment(Qt.AlignmentFlag.AlignVCenter)
+        toolbar.addWidget(self.title)
         toolbar.addWidget(self._divider())
-        toolbar.addWidget(self.line_label)
-        self.line_name_input.setMinimumWidth(160)
-        self.line_name_input.setMaximumWidth(230)
-        toolbar.addWidget(self.line_name_input, 1)
+        toolbar.addWidget(self.line_name_input)
         toolbar.addWidget(self.update_line_button)
         toolbar.addWidget(self.edit_line_button)
         toolbar.addWidget(self.cancel_line_button)
-        toolbar.addWidget(self._divider())
         toolbar.addWidget(self.remove_line_button)
+        toolbar.addWidget(self._divider())
         toolbar.addStretch()
         toolbar.addWidget(self.remove_selected_button)
         toolbar.addWidget(self._divider())
@@ -123,12 +128,16 @@ class WorkspacePanel(QFrame):
         horizontal_divider.setFixedHeight(1)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(14, 12, 14, 14)
+        layout.setContentsMargins(16, 11, 16, 14)
         layout.setSpacing(10)
         layout.addLayout(toolbar)
         layout.addWidget(horizontal_divider)
         layout.addWidget(layout_view, 1)
-        self._set_compact(self.width() < 1420)
+
+        self.set_line_state()
+        self.set_layout_available(False)
+        self.set_selection_available(False)
+        self._set_compact(self.width() < self.COMPACT_WIDTH)
 
     def _button(
         self,
@@ -145,7 +154,7 @@ class WorkspacePanel(QFrame):
             button.setObjectName(object_name)
         if icon is not None:
             button.setIcon(self.style().standardIcon(icon))
-            button.setIconSize(QSize(15, 15))
+            button.setIconSize(QSize(14, 14))
         if tooltip:
             button.setToolTip(tooltip)
         button.setFixedWidth(width)
@@ -156,42 +165,41 @@ class WorkspacePanel(QFrame):
     def _divider() -> QFrame:
         divider = QFrame()
         divider.setObjectName("verticalDivider")
-        divider.setFixedSize(1, 26)
+        divider.setFixedSize(1, 24)
         return divider
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
-        self._set_compact(event.size().width() < 1420)
+        self._set_compact(event.size().width() < self.COMPACT_WIDTH)
 
     def _set_compact(self, compact: bool) -> None:
         if self._compact == compact:
             return
         self._compact = compact
-        self.line_label.setVisible(not compact)
+        self.title.setFixedWidth(136 if compact else 144)
+        self.line_name_input.setFixedWidth(128 if compact else 172)
+        self._set_button(
+            self.update_line_button,
+            "Apply" if compact else "Apply Line",
+            78 if compact else 104,
+        )
+        self._set_button(
+            self.edit_line_button,
+            "Edit" if compact else "Rename",
+            58 if compact else 74,
+        )
         if compact:
-            self.line_name_input.setMinimumWidth(110)
-            self.line_name_input.setMaximumWidth(150)
-            self._set_button(self.update_line_button, "Apply", 78)
-            self._set_button(self.edit_line_button, "Edit", 64)
-            self._set_button(self.cancel_line_button, "Cancel", 76)
-            self._set_button(self.remove_line_button, "Delete", 78)
             self.remove_selected_button.setText("")
             self.remove_selected_button.setToolButtonStyle(Qt.ToolButtonIconOnly)
-            self.remove_selected_button.setFixedWidth(38)
-            self._set_button(self.export_powerpoint_button, "PPT", 68)
-            self._set_button(self.export_excel_button, "XLSX", 72)
+            self.remove_selected_button.setFixedWidth(36)
+            self._set_button(self.export_powerpoint_button, "PPTX", 70)
+            self._set_button(self.export_excel_button, "XLSX", 70)
             return
-        self.line_name_input.setMinimumWidth(160)
-        self.line_name_input.setMaximumWidth(230)
-        self._set_button(self.update_line_button, "Update Line", 118)
-        self._set_button(self.edit_line_button, "Edit Line", 94)
-        self._set_button(self.cancel_line_button, "Cancel Line", 112)
-        self._set_button(self.remove_line_button, "Remove Line", 118)
-        self.remove_selected_button.setText("Remove Selected")
+        self.remove_selected_button.setText("Remove M/C")
         self.remove_selected_button.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
-        self.remove_selected_button.setFixedWidth(144)
-        self._set_button(self.export_powerpoint_button, "Export PowerPoint", 154)
-        self._set_button(self.export_excel_button, "Export Excel", 122)
+        self.remove_selected_button.setFixedWidth(124)
+        self._set_button(self.export_powerpoint_button, "PowerPoint", 122)
+        self._set_button(self.export_excel_button, "Excel", 88)
 
     @staticmethod
     def _set_button(button: QPushButton, text: str, width: int) -> None:
